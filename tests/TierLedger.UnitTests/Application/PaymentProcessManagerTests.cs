@@ -112,6 +112,30 @@ public sealed class PaymentProcessManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task RedeliveredPartialPayment_IsIgnored_NotDoubleCounted()
+    {
+        var invoice = await CreateApprovedInvoiceInDbAsync();
+        await _manager.Handle(
+            new InvoiceApproved(invoice.Id, invoice.ThirdPartyId, invoice.Number, invoice.GrossAmount, invoice.DueDate),
+            CancellationToken.None);
+
+        invoice.RegisterPayment(100m, PaymentMethod.BankTransfer, "TRX-1", DateTime.UtcNow);
+        await _fixture.Context.SaveChangesAsync();
+
+        var paymentRecorded = new PaymentRecorded(Guid.NewGuid(), invoice.Id, invoice.Number, 100m, 100m, 240m);
+
+        // The outbox dispatcher is at-least-once: the same event can arrive
+        // twice when it crashes after publishing but before marking the row
+        // sent. The partial payment must be applied exactly once.
+        await _manager.Handle(paymentRecorded, CancellationToken.None);
+        await _manager.Handle(paymentRecorded, CancellationToken.None);
+
+        var process = await _fixture.Context.PaymentProcesses.SingleAsync();
+        process.Status.Should().Be(PaymentProcessStatus.AwaitingPayment);
+        process.AmountPaid.Should().Be(100m);
+    }
+
+    [Fact]
     public async Task OnInvoiceCancelled_AbortsOpenProcess()
     {
         var invoice = await CreateApprovedInvoiceInDbAsync();

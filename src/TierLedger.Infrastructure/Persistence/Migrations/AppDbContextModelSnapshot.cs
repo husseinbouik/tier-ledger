@@ -162,6 +162,10 @@ namespace TierLedger.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.PrimitiveCollection<List<Guid>>("AppliedPaymentIds")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("CompletedOnUtc")
                         .HasColumnType("datetime2");
 
