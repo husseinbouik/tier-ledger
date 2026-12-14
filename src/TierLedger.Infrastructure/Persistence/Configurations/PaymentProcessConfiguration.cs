@@ -15,6 +15,9 @@ public sealed class PaymentProcessConfiguration : IEntityTypeConfiguration<Payme
         builder.HasIndex(p => p.InvoiceId).IsUnique();
 
         builder.Property(p => p.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
+        // Payment ids already applied, for redelivery dedupe (JSON column).
+        builder.PrimitiveCollection(p => p.AppliedPaymentIds);
+
         builder.Property(p => p.TotalDue).HasPrecision(18, 2);
         builder.Property(p => p.AmountPaid).HasPrecision(18, 2);
 

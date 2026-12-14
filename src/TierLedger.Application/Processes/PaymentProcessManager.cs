@@ -77,6 +77,15 @@ public sealed class PaymentProcessManager :
             return;
         }
 
+        if (process.HasAppliedPayment(notification.PaymentId))
+        {
+            _logger.LogDebug(
+                "Payment {PaymentId} for invoice {InvoiceNumber} already applied; ignoring redelivered PaymentRecorded.",
+                notification.PaymentId,
+                notification.Number);
+            return;
+        }
+
         if (process.Status != PaymentProcessStatus.AwaitingPayment)
         {
             _logger.LogDebug(
@@ -86,7 +95,7 @@ public sealed class PaymentProcessManager :
             return;
         }
 
-        var fullyPaid = process.ApplyPayment(notification.Amount);
+        var fullyPaid = process.ApplyPayment(notification.PaymentId, notification.Amount);
 
         if (fullyPaid)
         {
